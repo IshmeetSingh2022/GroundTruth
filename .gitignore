@@ -1,0 +1,6 @@
+.env
+venv/
+__pycache__/
+*.pyc
+domain_cache.json
+graph.png
