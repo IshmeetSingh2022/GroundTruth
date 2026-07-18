@@ -48,12 +48,12 @@ def research_sub_question(sub_question:str,main_question:str):
             result=tool_fn.invoke(call['args'])
             log.append(f"  Tool: {call['name']}({call['args']}) -> {str(result)[:150]}")
             messages.append(ToolMessage(content=str(result), tool_call_id=call["id"]))
-            failed = str(result).startswith("Could not fetch") or "not accessible" in str(result)
+            failed = str(result).startswith("[NO-CONTENT]")
             if failed:
-                consecutive_failures += 1     # budget NAHI kata — free retry
+                consecutive_failures += 1     
             else:
                 consecutive_failures = 0
-                productive_calls += 1         # sirf ab budget kharch hua
+                productive_calls += 1        
                 if call["name"] == "fetch_page":
                     fetched_urls.add(call["args"]["url"])
             if consecutive_failures >= 3:
@@ -83,22 +83,31 @@ def research_sub_question(sub_question:str,main_question:str):
 
 def researcher(state: ResearchState) -> dict:
     all_notes, all_logs = [], []
-    for sq in state["sub_questions"]:
-        notes, log = research_sub_question(sq, state["question"])
+    if state.get("critique"):
+        targets = [f"Fill this research gap: {issue}"
+                   for issue in state["critique"].split("\n") if issue.strip()]
+        all_logs = [f"Targeted re-research: {len(targets)} gap(s) from critique"]
+
+    else:
+      targets=state['sub_questions']
+      all_logs=[]
+    
+    for t in targets:
+        notes, log = research_sub_question(t, state["question"])
         all_notes.extend(notes)
         all_logs.extend(log)
-    return {"notes": all_notes, "log": all_logs}  
+    
+    existing = {(n["fact"], n["source_url"]) for n in state.get("notes", [])}
+    unique=[]
+    for n in all_notes:
+        key = (n["fact"], n["source_url"])
+        if key not in existing:
+            existing.add(key)
+            unique.append(n)
+    all_logs.append(f"Dedup: {len(all_notes)} notes -> {len(unique)} unique kept")
+    return {"notes": unique, "log": all_logs}  
 
-if __name__ == "__main__":
-    notes, log = research_sub_question(
-        "What DSA topics appear most in Amazon fresher interviews?",
-        "How should I prepare DSA for Amazon fresher interviews?")
-    print("\n".join(log))
-    print("\n--- NOTES ---")
-    for n in notes:
-        print(f"[{n['quality']}] {n['source_type']:<14} {n['fact'][:90]}")
-        print(f"      {n['source_url']}")
-      
+
                      
 
 

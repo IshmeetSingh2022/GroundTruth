@@ -76,7 +76,6 @@ def classify_urls(urls: list[str]) -> dict:
 
 
 def classify_source(url: str) -> tuple[str, int]:
-    """Single-URL lookup — cache se; na mile toh default (batch pehle chalao)."""
     d = _domain_of(url)
     entry = _cache.get(d, {"source_type": "unknown", "quality": 2})
     return entry["source_type"], entry["quality"]

@@ -14,13 +14,16 @@ class Critique(BaseModel):
                     "Each issue should say WHAT is wrong and WHERE."
     )
     needs_more_research: bool = Field(
-    description="True if the NOTES lack facts needed to fix the issues "
-                "(e.g., a topic has NO supporting notes at all). "
-                "False if the facts exist in the notes but the draft "
-                "used or cited them poorly. "
-                "Missing citations = False (writing problem). "
-                "Missing content/examples for a topic = True (research problem)."
-)
+        description="Root-cause diagnosis. True ONLY if the NOTES themselves lack "
+                    "the evidence needed to fix the issues — e.g. a topic in the "
+                    "question has zero supporting notes, or a major claim rests "
+                    "only on quality 1-2 sources with nothing better available. "
+                    "False if the needed facts EXIST in the notes but the draft "
+                    "used, cited, or organized them poorly. "
+                    "Examples: missing/invalid citations = False (writing). "
+                    "Topic mentioned but no notes cover it = True (research). "
+                    "Low-quality sources dominate AND no high-quality notes exist = True (research)."
+    )
     confidence: float = Field(
         ge=0.0, le=1.0,
         description="How trustworthy is this report? Consider: claim support, "
@@ -39,15 +42,18 @@ critic_prompt = ChatPromptTemplate.from_messages([
      "Audit the draft against the notes on four dimensions:\n"
      "1. Grounding: is every factual claim supported by a cited note [n]? "
      "Flag claims with missing or invalid citation numbers.\n"
-     "2. Coverage: does the draft miss an important aspect of the question "
-     "or ignore relevant notes?\n"
+     "2. Coverage: check the draft against the PLANNED SUB-QUESTIONS. A "
+     "sub-question with zero supporting notes is a research gap "
+     "(needs_more_research=True), not a writing problem.\n"
      "3. Evidence quality: are major claims resting only on low-weight "
      "sources (quality 1-2)?\n"
      "4. Contradictions: do notes conflict, and does the draft handle it "
      "honestly?\n\n"
      "Be specific in issues. Do not invent problems if the draft is genuinely good."),
     ("user",
-     "Question: {question}\n\nNOTES:\n{notes}\n\nDRAFT:\n{draft}"),
+     "Question: {question}\n\n"
+     "PLANNED SUB-QUESTIONS (coverage checklist):\n{sub_questions}\n\n"
+     "NOTES:\n{notes}\n\nDRAFT:\n{draft}"),
 ])
 
 
@@ -60,7 +66,8 @@ def critic(state:ResearchState):
     result=chain.invoke({
         'question':question,
         'notes':notes,
-        'draft':draft
+        'draft':draft,
+        "sub_questions": "\n".join(f"- {q}" for q in state["sub_questions"]),
     })
     return{
     "critique": "\n".join(result.issues) if result.issues else "",
@@ -92,7 +99,8 @@ if __name__ == "__main__":
         "What DSA topics appear most in Amazon fresher interviews?", q)
     w = writer({"question": q, "notes": notes, "draft": "", "critique": ""})
     c = critic({"question": q, "notes": notes, "draft": w["draft"],
-                "revision_count": 0})
+                "revision_count": 0,
+                "sub_questions": ["What DSA topics appear most in Amazon fresher interviews?"]})
 
     print(c["log"][0])
     print(notes)
