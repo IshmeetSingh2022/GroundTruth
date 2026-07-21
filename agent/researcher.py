@@ -4,7 +4,7 @@ from langchain_core.messages import SystemMessage,HumanMessage,ToolMessage
 from agent.llm import get_llm
 from agent.tools import RESEARCH_TOOLS
 from agent.classifier import classify_urls, classify_source
-
+from langgraph.types import Send
 max_iterations=8
 
 
@@ -81,34 +81,19 @@ def research_sub_question(sub_question:str,main_question:str):
     log.append(f"  Saved {len(notes)} notes for: {sub_question}")
     return notes, log
 
-def researcher(state: ResearchState) -> dict:
-    all_notes, all_logs = [], []
-    if state.get("critique"):
-        targets = [f"Fill this research gap: {issue}"
-                   for issue in state["critique"].split("\n") if issue.strip()]
-        all_logs = [f"Targeted re-research: {len(targets)} gap(s) from critique"]
+def prepare_research(state:ResearchState):
+    if state.get('critique'):
+        targets=[f"""fill the research gap:{issue}"""
+                for issue in state['critique'].split('\n') if issue.strip()]
+        return {"targets": targets,
+                "log": [f"Targeted re-research: {len(targets)} gap(s) from critique"]}
+    return {"targets": state["sub_questions"], "log": []}
 
-    else:
-      targets=state['sub_questions']
-      all_logs=[]
-    
-    for t in targets:
-        notes, log = research_sub_question(t, state["question"])
-        all_notes.extend(notes)
-        all_logs.extend(log)
-    
-    existing = {(n["fact"], n["source_url"]) for n in state.get("notes", [])}
-    unique=[]
-    for n in all_notes:
-        key = (n["fact"], n["source_url"])
-        if key not in existing:
-            existing.add(key)
-            unique.append(n)
-    all_logs.append(f"Dedup: {len(all_notes)} notes -> {len(unique)} unique kept")
-    return {"notes": unique, "log": all_logs}  
+def dispatch_research(state:ResearchState):
+    return [Send("research_worker",
+                 {"sub_question": t, "question": state["question"]})
+            for t in state["targets"]]
 
-
-                     
-
-
-
+def research_worker(payload:dict):
+    notes, log = research_sub_question(payload["sub_question"], payload["question"])
+    return {"notes": notes, "log": log}
