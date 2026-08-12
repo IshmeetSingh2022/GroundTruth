@@ -149,3 +149,15 @@ Honest findings from real runs, in priority order:
 ---
 
 *Built solo as a deep-dive into agentic architecture: every failure mode above was hit in a real run and fixed with a measured change.*
+
+
+
+## Performance
+
+| Mode | Avg Time | Runs |
+|---|---|---|
+| Sequential (Week 1) | ~320s | 2 runs (206s, 433s) |
+| Parallel Send API (Week 2) | ~116s | 2 runs (117s, 115s) |
+
+**64% latency reduction** via LangGraph `Send` API dynamic fan-out.
+Same question, same machine, same model — only parallelism changed.
