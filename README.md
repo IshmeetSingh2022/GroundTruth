@@ -161,3 +161,26 @@ Honest findings from real runs, in priority order:
 
 **64% latency reduction** via LangGraph `Send` API dynamic fan-out.
 Same question, same machine, same model — only parallelism changed.
+
+## Week 3 — Full Stack
+
+**Backend (FastAPI + PostgreSQL):**
+- SSE streaming — live agent trace in browser
+- PostgreSQL persistence — reports, sources, run_events
+- Async SQLAlchemy with eager loading (selectinload)
+- CRUD operations with ACID transaction pattern
+
+**Frontend (React + Tailwind):**
+- ResearchPage — live SSE trace with animated indicator
+- HistoryPage — all past reports
+- ReportPage — full draft with markdown rendering, sources, confidence badge
+- React Router — SPA navigation
+
+**API Endpoints:**
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /research | Start research + SSE stream |
+| GET | /reports | List all reports |
+| GET | /reports/{id} | Report detail with sources + trace |
+| GET | /evals | Aggregate stats |
