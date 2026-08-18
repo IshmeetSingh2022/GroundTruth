@@ -4,6 +4,8 @@ from agent.planner import planner
 from agent.researcher import prepare_research, dispatch_research, research_worker
 from agent.writer import writer
 from agent.critic import critic, route_after_critic
+from langgraph.checkpoint.postgres import PostgresSaver
+import psycopg
 
 def finalize(state: ResearchState) -> dict:
     return {"log": [f"Finalized: confidence {state['confidence']:.0%} "
@@ -12,6 +14,11 @@ def finalize(state: ResearchState) -> dict:
 
 
 graph=StateGraph(ResearchState)
+DB_URI = "postgresql://postgres:postgres@localhost:5433/groundtruth"
+
+connection = psycopg.connect(DB_URI, autocommit=True)  
+checkpointer = PostgresSaver(connection)
+checkpointer.setup()
 
 graph.add_node("planner",planner)
 graph.add_node("prepare_research",prepare_research)

@@ -21,12 +21,16 @@ async def run_agent_stream(report_id: int, question: str, db: AsyncSession):
         "targets": [],
     }
 
+    
+    config = {"configurable": {"thread_id": str(report_id)}}
+
     start_time = time.time()
     final_state = None
     seen_logs = 0
 
     try:
-        for update in app.stream(initial, stream_mode="values"):
+        for update in app.stream(initial, config, stream_mode="values"):
+                                    
             new_logs = update.get("log", [])
 
             for line in new_logs[seen_logs:]:
@@ -50,19 +54,14 @@ async def run_agent_stream(report_id: int, question: str, db: AsyncSession):
             try:
                 async with db.begin():
                     await save_sources(db, report_id, notes)
-
                     await update_report(
                         db,
                         report_id,
                         status="done",
                         draft=final_state.get("draft", ""),
                         confidence=final_state.get("confidence", 0.0),
-                        confidence_reason=final_state.get(
-                            "confidence_reason", ""
-                        ),
-                        revision_count=final_state.get(
-                            "revision_count", 0
-                        ),
+                        confidence_reason=final_state.get("confidence_reason", ""),
+                        revision_count=final_state.get("revision_count", 0),
                         notes_count=len(notes),
                         duration_seconds=round(duration, 2),
                     )
