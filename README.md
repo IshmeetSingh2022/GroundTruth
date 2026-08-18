@@ -184,3 +184,11 @@ Same question, same machine, same model — only parallelism changed.
 | GET | /reports | List all reports |
 | GET | /reports/{id} | Report detail with sources + trace |
 | GET | /evals | Aggregate stats |
+
+## Performance
+
+| Mode | Avg Confidence | Avg Duration | Avg Notes | Runs |
+|---|---|---|---|---|
+| Sequential (Week 1) | - | ~320s | - | 2 runs |
+| Parallel Send API (Week 2) | - | ~116s | - | 2 runs |
+| FastAPI + PostgreSQL (Week 3) | 70% | 97.5s | 58 | 2 runs |

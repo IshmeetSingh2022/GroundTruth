@@ -1,0 +1,18 @@
+[
+  {
+    "question": "What is LangGraph and how does it work?",
+    "confidence": 0.7,
+    "confidence_reason": "The draft has several claims without citations, particularly in the practical applications and recent developments sections, indicating gaps in research.",
+    "notes_count": 57,
+    "revision_count": 3,
+    "duration_seconds": 107.05
+  },
+  {
+    "question": "What are the advantages of async programming?",
+    "confidence": 0.7,
+    "confidence_reason": "The draft has good coverage but lacks high-quality support for a key claim and misses a planned sub-question.",
+    "notes_count": 59,
+    "revision_count": 3,
+    "duration_seconds": 88.01
+  }
+]
