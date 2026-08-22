@@ -192,3 +192,23 @@ Same question, same machine, same model — only parallelism changed.
 | Sequential (Week 1) | - | ~320s | - | 2 runs |
 | Parallel Send API (Week 2) | - | ~116s | - | 2 runs |
 | FastAPI + PostgreSQL (Week 3) | 70% | 97.5s | 58 | 2 runs |
+
+
+## Week 4 Updates
+
+**Authentication (JWT):**
+- User registration + login
+- JWT tokens (24hr expiry)
+- Protected routes — every user sees only their own reports
+- bcrypt password hashing
+
+**Checkpointing (PostgresSaver):**
+- LangGraph PostgresSaver — saves state after every node
+- Auto-resume on server restart — picks up from last completed node
+- thread_id per report — isolated checkpoints
+
+**Eval Harness:**
+- 2 fixed test questions
+- Measures: confidence, duration, notes, revisions
+- Results saved to evals/results.json
+- Week 3 baseline: 70% avg confidence, 97.5s avg duration
