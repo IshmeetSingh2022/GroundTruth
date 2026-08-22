@@ -24,7 +24,8 @@ class Report(Base):
     events: Mapped[list["RunEvent"]] = relationship(
         "RunEvent", back_populates="report", cascade="all, delete-orphan"
     )
-
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
+    user: Mapped["User"] = relationship("User", back_populates="reports")
 
 class Source(Base):
     __tablename__ = "sources"
@@ -51,3 +52,18 @@ class RunEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     report: Mapped["Report"] = relationship("Report", back_populates="events")
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    username: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    reports: Mapped[list["Report"]] = relationship(
+        "Report", back_populates="user", cascade="all, delete-orphan"
+    )

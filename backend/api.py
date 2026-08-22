@@ -10,6 +10,8 @@ from backend.models import Report
 from backend.crud import create_report, get_all_reports, get_report, get_events
 from backend.db import get_db
 from backend.streaming import run_agent_stream
+from backend.auth import get_current_user
+from backend.models import User
 
 router = APIRouter()
 
@@ -20,11 +22,12 @@ class ResearchRequest(BaseModel):
 async def start_research(
     body: ResearchRequest,
     db: AsyncSession = Depends(get_db),
+    user:User=Depends(get_current_user)
 ):
     if not body.question.strip():
         return HTTPException(status_code=400,detail="question cannot be empty")
     
-    report=await create_report(db,body.question)
+    report=await create_report(db,body.question,user.id)
 
     return StreamingResponse(
         run_agent_stream(report.id,body.question,db),
@@ -37,8 +40,9 @@ async def start_research(
 
 
 @router.get("/reports")
-async def list_reports(db: AsyncSession = Depends(get_db)):
-    reports = await get_all_reports(db)
+async def list_reports(db: AsyncSession = Depends(get_db),
+                       user: User = Depends(get_current_user),):
+    reports = await get_all_reports(db,user.id)
     return [
         {
             "id": r.id,
@@ -57,11 +61,13 @@ async def list_reports(db: AsyncSession = Depends(get_db)):
 async def get_report_detail(
     report_id: int,
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     result = await db.execute(
         select(Report)
         .options(selectinload(Report.sources))
-        .where(Report.id == report_id)
+        .where(Report.id == report_id).
+        where(Report.user_id == user.id)
     )
     report = result.scalar_one_or_none()
     if not report:
@@ -96,8 +102,11 @@ async def get_report_detail(
     }
 
 @router.get("/evals")
-async def get_evals(db: AsyncSession = Depends(get_db)):
-    reports = await get_all_reports(db)
+async def get_evals(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    reports = await get_all_reports(db, user.id)
     done = [r for r in reports if r.status == "done"]
     return {
         "total_runs": len(reports),
@@ -124,3 +133,5 @@ async def get_evals(db: AsyncSession = Depends(get_db)):
             for r in done
         ],
     }
+
+

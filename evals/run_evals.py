@@ -39,12 +39,13 @@ def run_evals():
         start = time.time()
         final_state = None
 
-        for update in app.stream(initial, config, stream_mode="values"):
-            # logs print karo
-            logs = update.get("log", [])
-            if logs:
-                print(f"  • {logs[-1]}")
-            final_state = update
+        seen_logs = 0
+    for update in app.stream(initial, config, stream_mode="values"):
+        logs = update.get("log", [])
+        for line in logs[seen_logs:]:  
+            print(f"  * {line}")
+        seen_logs = len(logs)
+        final_state = update
 
         duration = round(time.time() - start, 2)
 

@@ -6,15 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api import router
 from backend.db import init_db, get_db
-from backend.crud import get_all_reports, update_report
+from backend.crud import get_all_running_reports, update_report
 from agent.graph import app as agent_app
+from backend.auth_router import router as auth_router
 
 async def resume_running_reports():
    
     async for db in get_db():
-        reports = await get_all_reports(db)
-        running = [r for r in reports if r.status == "running"]
-        
+        running = await get_all_running_reports(db)
+       
         if not running:
             return
             
@@ -28,7 +28,7 @@ async def resume_running_reports():
             
             if checkpoint:
                 print(f"Resuming report {report.id}: {report.question[:50]}")
-                # Background mein resume karo
+                
                 asyncio.create_task(
                     _resume_report(report.id, config, db)
                 )
@@ -38,7 +38,7 @@ async def resume_running_reports():
                 print(f"Report {report.id} — no checkpoint found, marked as error")
 
 async def _resume_report(report_id: int, config: dict, db):
-    """Agent ko resume karo last checkpoint se"""
+    
     from backend.streaming import run_agent_stream
     try:
        
@@ -72,6 +72,8 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
+app.include_router(auth_router)
 
 @app.get("/health")
 async def health():
