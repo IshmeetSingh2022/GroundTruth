@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const BASE = "http://localhost:8000";
+const BASE = "https://groundtruth-api-m30t.onrender.com";
 
 
 export const getToken = () => localStorage.getItem("token");
